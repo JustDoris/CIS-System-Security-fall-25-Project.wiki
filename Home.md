@@ -18,3 +18,16 @@ What did we build? (The Architecture)
 
 - The "Hardest Part" (Troubleshooting Story):
   - We encountered a challenge where the Victim container was too 'minimal'—it didn't even have the basic tools to run the security agent installer. We had to manually engineer the environment by installing Linux dependencies (lsb-release) and patching the configuration file in real-time using sed commands to force the Agent to talk to the Server. This taught us that automated tools often fail in stripped-down environments, and you need Linux command-line skills to fix them.
+
+## 2. Architecture
+<img width="777" height="972" alt="image" src="https://github.com/user-attachments/assets/73f05acb-d54e-4c02-9b46-9f12de80b2e0" />
+
+We utilized Docker Containerization to simulate a corporate network. 
+--------------------------------------------------------------------
+**The Network**:
+All three components reside on a private 'Bridge Network' (subnet 172.17.0.0/16). This allows them to communicate while remaining isolated from the university network.
+
+**The Data Flow:**
+- The Attacker (Kali) sends malicious SSH traffic to the Victim (Ubuntu) on Port 22.
+- The Victim generates system logs (auth.log).
+- The Wazuh Agent on the victim immediately ships these logs over Port 1514 to the Wazuh Manager (SIEM) for analysis.
