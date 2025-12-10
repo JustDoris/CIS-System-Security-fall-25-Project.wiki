@@ -30,3 +30,6 @@ All three components reside on a private 'Bridge Network' (subnet 172.17.0.0/16)
 - The Attacker (Kali) sends malicious SSH traffic to the Victim (Ubuntu) on Port 22.
 - The Victim generates system logs (auth.log).
 - The Wazuh Agent on the victim immediately ships these logs over Port 1514 to the Wazuh Manager (SIEM) for analysis.
+
+## 3. Implementation Guide
+
