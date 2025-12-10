@@ -23,7 +23,6 @@ What did we build? (The Architecture)
 <img width="777" height="972" alt="image" src="https://github.com/user-attachments/assets/73f05acb-d54e-4c02-9b46-9f12de80b2e0" />
 
 We utilized Docker Containerization to simulate a corporate network. 
---------------------------------------------------------------------
 **The Network**:
 All three components reside on a private 'Bridge Network' (subnet 172.17.0.0/16). This allows them to communicate while remaining isolated from the university network.
 
