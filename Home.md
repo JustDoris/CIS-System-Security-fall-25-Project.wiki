@@ -33,3 +33,21 @@ All three components reside on a private 'Bridge Network' (subnet 172.17.0.0/16)
 
 ## 3. Implementation Guide
 
+# Project Implementation Guide
+
+This guide details the step-by-step process to replicate our "SOC in a Box" project. It assumes you are using a Windows machine with Docker Desktop installed.
+
+## Prerequisites
+* **OS:** Windows 10/11 (with WSL2 enabled).
+* **Software:** [Docker Desktop](https://www.docker.com/products/docker-desktop) installed and running.
+* **Resources:** At least 4GB of RAM allocated to Docker.
+
+---
+
+## Step 1: Deploy the Infrastructure (Wazuh SIEM)
+We utilize the official Wazuh Docker deployment to create the Manager, Indexer, and Dashboard.
+
+1. **Clone the Repository:**
+   Open your terminal (PowerShell or CMD) and run:
+   ```bash
+   git clone [https://github.com/wazuh/wazuh-docker.git](https://github.com/wazuh/wazuh-docker.git) -b v4.7.0
