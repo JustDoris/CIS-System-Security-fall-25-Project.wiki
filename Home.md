@@ -124,3 +124,48 @@ hydra -l root -P /usr/share/wordlists/rockyou.txt ssh://172.17.0.2
    - Alert ID 5710: Attempt to login to the system.
    - Alert ID 5716: SSHD authentication failed.
    - Technique: MITRE T1110 (Brute Force).
+***
+## 4. Security Controls:
+In this project, we implemented a layered security approach ("Defense in Depth") using containerization and SIEM technologies. Below are the specific controls deployed:
+
+### 1. Host-Based Intrusion Detection System (HIDS)
+* **Implementation:** We deployed the **Wazuh Agent (v4.7.0)** on the Ubuntu Gateway (Victim).
+* **Function:** The agent monitors the file system and system logs in real-time. It acts as our primary sensor, detecting anomalies and unauthorized access attempts locally before forwarding them to the central manager.
+
+### 2. Centralized Log Management & SIEM
+* **Implementation:** A **Wazuh Manager** node was deployed to aggregate logs from all endpoints.
+* **Function:** This control provides a single pane of glass for security monitoring. It utilizes correlation rules to transform raw data (e.g., a single failed login) into actionable intelligence (e.g., "Brute Force Attack Detected - Rule ID 5716").
+
+### 3. Network Segmentation & Isolation
+* **Implementation:** We utilized **Docker Bridge Networking** (Subnet `172.17.0.0/16`) to isolate the lab environment.
+* **Function:** This creates a virtual "sandbox" that separates the vulnerable victim machine and the attacker traffic from the host laptop and the university network, preventing accidental malware spread or network congestion.
+
+### 4. System Logging & Auditing
+* **Implementation:** We manually configured **rsyslog** on the victim container.
+* **Function:** This ensures that authentication events (SSH logins, failures, and disconnects) are written to `/var/log/auth.log` for audit purposes. Without this control, the system would have no historical record of the attack.
+
+---
+
+# 5. Testing & Validation
+This section provides evidence that the security controls are functioning as designed. We performed a full "Purple Team" exercise to validate the detection pipeline.
+
+### Test Case 1: Network Visibility (Red Team)
+* **Objective:** Confirm that the Attacker (Kali) can identify the Victim on the private network.
+* **Method:** Executed an active network scan using `nmap`.
+* **Result:** The scan successfully identified the target at `172.17.0.2` with Port 22 (SSH) open.
+* **Evidence:**
+    > <img width="933" height="378" alt="image" src="https://github.com/user-attachments/assets/53acb5e1-4cc0-44bb-90ce-ee0de7999495" />
+
+### Test Case 2: Attack Execution (Red Team)
+* **Objective:** Simulate a high-volume credential attack to test system resilience.
+* **Method:** Executed a dictionary Brute Force attack using `hydra` against the SSH service.
+* **Command Used:** `hydra -l root -P /usr/share/wordlists/rockyou.txt ssh://172.17.0.2`
+* **Evidence:**
+    > <img width="1933" height="334" alt="image" src="https://github.com/user-attachments/assets/ae7634dc-fca3-47d0-b55f-109dfed59235" />
+
+### Test Case 3: Detection & Alerting (Blue Team)
+* **Objective:** Verify that the SIEM correlates the attack traffic into high-severity alerts.
+* **Method:** Monitored the Wazuh Dashboard during the attack window.
+* **Result:** The system generated over 4,900 alerts in under 2 minutes. Specifically, **Rule ID 5716 (SSHD authentication failed)** and **Rule ID 5710 (Attempt to login to the system)** were triggered.
+* **Evidence:**
+    > <img width="1535" height="924" alt="image" src="https://github.com/user-attachments/assets/78276356-5ada-4e9d-a0bd-55e45bd72e77" />
