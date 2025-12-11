@@ -51,3 +51,76 @@ We utilize the official Wazuh Docker deployment to create the Manager, Indexer, 
    Open your terminal (PowerShell or CMD) and run:
    ```bash
    git clone [https://github.com/wazuh/wazuh-docker.git](https://github.com/wazuh/wazuh-docker.git) -b v4.7.0
+2. **Start the Services:**
+   Navigate to the single-node directory and start the containers:
+   ```bash
+   cd wazuh-docker/single-node
+   docker-compose up -d
+3. **Verify Deployment:**
+   - Wait 3-5 minutes for the containers to initialize.
+   - Open your browser and go to https://localhost.
+   - Login: admin
+   - Password: SecretPassword (default).
+***
+## Step 2: Configure the Victim (Ubuntu Gateway)
+We create a custom Ubuntu container to act as the "Gateway" target. This requires manually installing the logging services that are stripped from the default Docker image.
+1. **Launch the Container**
+   ```bash
+   docker run -d -t --name victim-ubuntu -p 2222:22 ubuntu:latest
+2. **Install Required Services (SSH & Logs): Enter the container:**
+   ```bash
+   docker exec -it victim-ubuntu bash
+   ```
+   Run the installation script:
+   ```bash
+   apt-get update && apt-get install openssh-server curl rsyslog -y
+3. **Start the Services: Crucial Step: Docker containers do not start background services automatically.**
+   ```bash
+   # Start the System Logger (Required for Wazuh to see SSH logs)
+   rsyslogd
+
+   # Start SSH
+   service ssh start
+4. **Install the Wazuh Agent:**
+   - Go to your Wazuh Dashboard > Deploy new agent.
+   - Select Linux > Debian/Ubuntu.
+   - Server IP: Use the Docker Gateway IP (usually 172.17.0.1). Do not use localhost.
+   - Run the provided command inside the victim container.
+   - Start the agent: service wazuh-agent start.
+***
+## Step 3: Configure the Attacker (Kali Linux)
+We use a lightweight Kali Linux container. Note that the "rolling" image comes empty, so we must provision tools.
+1. **Launch the Container:**
+   ```bash
+   docker run -it --name kali-attacker kalilinux/kali-rolling /bin/bash
+2. **Install Offensive Tools: Inside the Kali terminal, run:**
+   ```bash
+   apt-get update
+   apt-get install nmap hydra openssh-client -y
+3. **Prepare the Dictionary Attack: The rockyou.txt wordlist is compressed by default. Unzip it:**
+   ```bash
+   gzip -d /usr/share/wordlists/rockyou.txt.gz
+***
+## Step 4: Execution (Red Team Operations)
+**Phase A: Active Reconnaissance**
+From the Kali container, scan the network to identify the victim's IP address.
+```bash
+# Ping scan the Docker subnet
+nmap -sn 172.17.0.0/16
+```
+Result: Identify the Victim IP (e.g., 172.17.0.2).
+
+**Phase B: Brute Force Attack**
+Launch Hydra to simulate a dictionary password attack against the SSH protocol.
+```bash
+hydra -l root -P /usr/share/wordlists/rockyou.txt ssh://172.17.0.2
+```
+***
+## Step 5: Analysis (Blue Team Operations)
+1. Navigate to the Wazuh Dashboard.
+2. Click Refresh (Top Right).
+3. Navigate to Security Events.
+4. Observe the spike in alerts.
+   - Alert ID 5710: Attempt to login to the system.
+   - Alert ID 5716: SSHD authentication failed.
+   - Technique: MITRE T1110 (Brute Force).
